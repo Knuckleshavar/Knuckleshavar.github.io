@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MENA Bandcamp Digger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#121a2c; --panel:#1b2640; --panel2:#233256; --ink:#ece7da; --muted:#9aa6c0;
+  --line:#33426b; --accent:#ff6b8a; --accent-ink:#1a0c12; --ok:#7fd6b0; --warn:#ffcf70;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;
+  padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font:800 clamp(2rem,7vw,3.6rem)/1 Syne,sans-serif;margin:8px 0 10px;letter-spacing:-.02em}
+.lede{color:var(--muted);max-width:60ch;margin:0 0 22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label.f{display:block;font-weight:600;margin-bottom:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input[type=text],select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:inherit;min-height:46px}
+input[type=text]{flex:1 1 220px}
+button{font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);padding:10px 22px}
+button.go:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{border-radius:999px;padding:6px 12px;min-height:36px;font-size:.92rem;font-weight:500}
+.regions{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px;margin-top:10px}
+.regions label{display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer}
+.regions input{width:18px;height:18px;accent-color:var(--accent)}
+.rgroup{margin-top:12px}
+.rgroup h3{margin:0;font:600 .95rem Syne,sans-serif;color:var(--muted);display:flex;gap:10px;align-items:center}
+.rgroup h3 button{min-height:30px;padding:2px 10px;font-size:.8rem}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+details .inner{padding-top:10px;display:grid;gap:12px}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;font-size:.8rem}
+#status{min-height:1.5em;color:var(--muted);margin:6px 0 14px}
+.banner{background:#3a2a1a;border:1px solid #7a5a2a;color:var(--warn);border-radius:12px;padding:12px 14px;margin-bottom:16px}
+.country{margin:26px 0}
+.country header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px}
+.country h2{font:800 1.5rem Syne,sans-serif;margin:0}
+.count{color:var(--muted);font-size:.9rem}
+.country header a{margin-left:auto;color:var(--accent);font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.card:hover{border-color:var(--accent)}
+.card img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--panel2)}
+.card .t{padding:8px 10px 10px}
+.card b{display:block;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.card span{display:block;color:var(--muted);font-size:.86rem;overflow-wrap:anywhere}
+.card em{font-style:normal;font-size:.75rem;color:var(--ok)}
+.empty,.err{color:var(--muted)}
+.err{color:var(--warn)}
+.more{margin-top:12px}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MENA Bandcamp Digger</h1>
+  <p class="lede">Pick a genre, pick countries, and get Bandcamp's own releases for each country in one page.</p>
+
+  <div class="panel">
+    <label class="f" for="genre">Genre or tag</label>
+    <div class="row">
+      <input id="genre" type="text" list="genres" placeholder="e.g. post-punk, noise rock, darkwave" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <select id="slice" aria-label="Sort">
+        <option value="top">Top</option>
+        <option value="new">New</option>
+        <option value="rand">Random</option>
+      </select>
+      <select id="size" aria-label="Results per country">
+        <option value="12">12 each</option>
+        <option value="24" selected>24 each</option>
+        <option value="48">48 each</option>
+      </select>
+      <button class="go" id="go">Search</button>
+    </div>
+    <datalist id="genres"></datalist>
+    <div class="chips" id="chips"></div>
+    <p class="count" style="margin:10px 0 0">Several tags separated by commas must all match (e.g. <code>punk, noise</code>).</p>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="align-items:center">
+      <b>Countries</b>
+      <button class="chip" id="all">All</button>
+      <button class="chip" id="none">None</button>
+    </div>
+    <div id="regions"></div>
+  </div>
+
+  <details class="panel" id="settings">
+    <summary>Connection settings</summary>
+    <div class="inner">
+      <p class="count" style="margin:0">Bandcamp blocks direct browser requests from other sites, so searches go through a small proxy. The default public proxy works for light use. For something dependable, deploy the free Cloudflare Worker in <code>worker.js</code> and paste its URL here.</p>
+      <div class="row">
+        <input id="worker" type="text" placeholder="https://your-worker.your-name.workers.dev" autocapitalize="none" spellcheck="false">
+        <button id="saveWorker">Save</button>
+      </div>
+    </div>
+  </details>
+
+  <div id="banner"></div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="results"></div>
+</div>
+
+<script>
+const COUNTRIES = [
+  {n:"Lebanon",id:272103,g:"Levant"},{n:"Syria",id:163843,g:"Levant"},{n:"Jordan",id:248816,g:"Levant"},
+  {n:"Palestine",id:6254930,g:"Levant"},
+  {n:"Egypt",id:357994,g:"North Africa"},{n:"Libya",id:2215636,g:"North Africa"},{n:"Tunisia",id:2464461,g:"North Africa"},
+  {n:"Algeria",id:2589581,g:"North Africa"},{n:"Morocco",id:2542007,g:"North Africa"},{n:"Sudan",id:366755,g:"North Africa"},
+  {n:"Mauritania",id:2378080,g:"North Africa"},
+  {n:"Saudi Arabia",id:102358,g:"Gulf & Yemen"},{n:"United Arab Emirates",id:290557,g:"Gulf & Yemen"},{n:"Kuwait",id:285570,g:"Gulf & Yemen"},
+  {n:"Qatar",id:289688,g:"Gulf & Yemen"},{n:"Bahrain",id:290291,g:"Gulf & Yemen"},{n:"Oman",id:286963,g:"Gulf & Yemen"},
+  {n:"Yemen",id:69543,g:"Gulf & Yemen"},
+  {n:"Iraq",id:99237,g:"Iraq, Iran, Turkey"},{n:"Iran",id:130758,g:"Iraq, Iran, Turkey"},{n:"Turkey",id:298795,g:"Iraq, Iran, Turkey"}
+];
+const GENRES = ["post-punk","noise rock","skramz","post-hardcore","shoegaze","darkwave","deathrock","goth","psychedelic","garage rock","indie","experimental","electronic","ambient","industrial","hip-hop","metal","punk","folk","jazz","dream pop","synthwave","black metal","trap","techno"];
+const API = "https://bandcamp.com/api/discover/1/discover_web";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const state = {}; // per country: {items, cursor, more, error}
+let tags = [], slice = "top", size = 24;
+
+/* ---------- setup UI ---------- */
+$("#genres").innerHTML = GENRES.map(g => `<option value="${esc(g)}">`).join("");
+$("#chips").innerHTML = GENRES.slice(0,12).map(g => `<button class="chip" data-g="${esc(g)}">${esc(g)}</button>`).join("");
+$("#chips").addEventListener("click", e => {
+  const b = e.target.closest("[data-g]"); if (!b) return;
+  $("#genre").value = b.dataset.g; run();
+});
+const groups = [...new Set(COUNTRIES.map(c => c.g))];
+$("#regions").innerHTML = groups.map(g => `
+  <div class="rgroup"><h3>${esc(g)} <button class="chip" data-grp="${esc(g)}">toggle</button></h3>
+  <div class="regions">${COUNTRIES.filter(c => c.g === g).map(c =>
+    `<label><input type="checkbox" value="${c.id}" checked> ${esc(c.n)}</label>`).join("")}</div></div>`).join("");
+const boxes = () => [...document.querySelectorAll("#regions input")];
+$("#all").onclick = () => boxes().forEach(b => b.checked = true);
+$("#none").onclick = () => boxes().forEach(b => b.checked = false);
+$("#regions").addEventListener("click", e => {
+  const b = e.target.closest("[data-grp]"); if (!b) return;
+  const ids = COUNTRIES.filter(c => c.g === b.dataset.grp).map(c => String(c.id));
+  const grp = boxes().filter(x => ids.includes(x.value));
+  const allOn = grp.every(x => x.checked);
+  grp.forEach(x => x.checked = !allOn);
+});
+try { $("#worker").value = localStorage.getItem("bcWorker") || ""; } catch {}
+$("#saveWorker").onclick = () => {
+  try { localStorage.setItem("bcWorker", $("#worker").value.trim()); } catch {}
+  $("#saveWorker").textContent = "Saved"; setTimeout(() => $("#saveWorker").textContent = "Save", 1200);
+};
+$("#go").onclick = run;
+$("#genre").addEventListener("keydown", e => { if (e.key === "Enter") run(); });
+
+/* ---------- networking ---------- */
+function endpoints() {
+  const list = [];
+  const w = $("#worker").value.trim().replace(/\/+$/, "");
+  if (w) list.push(`${w}/?url=${encodeURIComponent(API)}`);
+  list.push(`https://corsproxy.io/?url=${encodeURIComponent(API)}`);
+  return list;
+}
+async function discover(geoId, cursor) {
+  const body = JSON.stringify({
+    category_id: 0, tag_norm_names: tags, geoname_id: geoId, slice,
+    time_facet_id: null, size, include_result_types: ["a","s"], cursor: cursor || "*"
+  });
+  let lastErr;
+  for (const url of endpoints()) {
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000);
+      const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body, signal: ctl.signal});
+      clearTimeout(t);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      if (!j || !Array.isArray(j.results)) throw new Error("Unexpected response");
+      return j;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("Network error");
+}
+function txt(v) { return typeof v === "string" ? v : (v && (v.text || v.name || v.title)) || ""; }
+function norm(r) {
+  const h = r.url_hints || {};
+  const t = r.result_type || h.item_type || r.item_type || "a";
+  const type = t === "t" || t === "track" || t === "s" ? "track" : "album";
+  const title = txt(r.title) || txt(r.primary_text) || txt(r.item_title) || "Untitled";
+  const artist = txt(r.band_name) || txt(r.secondary_text) || txt(r.artist_name) || txt(r.artist) || "";
+  let url = r.item_url || r.tralbum_url || r.url || r.link || "";
+  if (!url && h.slug && (h.custom_domain || h.subdomain)) {
+    const base = h.custom_domain ? "https://" + h.custom_domain : `https://${h.subdomain}.bandcamp.com`;
+    url = `${base}/${type}/${h.slug}`;
+  }
+  if (!url) url = "https://bandcamp.com/search?q=" + encodeURIComponent((artist + " " + title).trim());
+  const artId = r.art_id || r.item_art_id || r.album_art_id || (r.art && r.art.id) || r.image_id;
+  const pad = String(artId || "").replace(/\D/g, "").padStart(10, "0");
+  return {
+    title, artist, url, type,
+    genre: txt(r.genre_text) || txt(r.genre) || "",
+    img: artId ? `https://f4.bcbits.com/img/a${pad}_9.jpg` : (r.art_url || "")
+  };
+}
+
+/* ---------- search ---------- */
+async function pool(jobs, n) {
+  let i = 0;
+  await Promise.all(Array.from({length: n}, async () => {
+    while (i < jobs.length) { const j = jobs[i++]; await j(); }
+  }));
+}
+function parseGenre() {
+  return $("#genre").value.split(",").map(s => s.trim().toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-")).filter(Boolean);
+}
+async function run() {
+  tags = parseGenre();
+  if (!tags.length) { $("#status").textContent = "Enter a genre first."; $("#genre").focus(); return; }
+  const ids = boxes().filter(b => b.checked).map(b => +b.value);
+  if (!ids.length) { $("#status").textContent = "Select at least one country."; return; }
+  slice = $("#slice").value; size = +$("#size").value;
+  const picked = COUNTRIES.filter(c => ids.includes(c.id));
+  Object.keys(state).forEach(k => delete state[k]);
+  picked.forEach(c => state[c.id] = {items: [], cursor: null, more: false, error: null, loading: true});
+  $("#banner").innerHTML = ""; $("#go").disabled = true;
+  render(picked);
+  let done = 0;
+  await pool(picked.map(c => async () => {
+    await load(c);
+    $("#status").textContent = `Searched ${++done} of ${picked.length} countries…`;
+    render(picked);
+  }), 3);
+  $("#go").disabled = false;
+  const total = picked.reduce((s, c) => s + state[c.id].items.length, 0);
+  const failed = picked.filter(c => state[c.id].error).length;
+  $("#status").textContent = `${total} results for "${tags.join(", ")}" across ${picked.length - failed} countries.`;
+  if (failed === picked.length) {
+    $("#banner").innerHTML = `<div class="banner">Every request failed. The public proxy may be down or rate-limited. Deploy <code>worker.js</code> as a Cloudflare Worker and paste its URL under Connection settings, or use the Bandcamp links on each country.</div>`;
+    $("#settings").open = true;
+  }
+}
+async function load(c, more) {
+  const s = state[c.id]; s.loading = true; s.error = null;
+  try {
+    const j = await discover(c.id, more ? s.cursor : null);
+    s.debug = `API returned ${j.results.length} results. ` + JSON.stringify(j.results[0] || j).slice(0, 600);
+    const seen = new Set(s.items.map(i => i.url + "|" + i.title));
+    j.results.map(norm).filter(i => !seen.has(i.url + "|" + i.title)).forEach(i => s.items.push(i));
+    s.cursor = j.cursor || null;
+    s.more = !!(j.cursor && j.results.length >= Math.min(size, 10));
+  } catch (e) { s.error = e.message || "Request failed"; }
+  s.loading = false;
+}
+function render(list) {
+  $("#results").innerHTML = list.map(c => {
+    const s = state[c.id];
+    const search = `https://bandcamp.com/search?q=${encodeURIComponent(tags.join(" ").replace(/-/g," ") + " " + c.n)}`;
+    let body;
+    if (s.loading && !s.items.length) body = `<p class="empty">Searching…</p>`;
+    else if (s.error && !s.items.length) body = `<p class="err">Could not load (${esc(s.error)}). <button data-retry="${c.id}">Retry</button></p>`;
+    else if (!s.items.length) body = `<p class="empty">Nothing tagged "${esc(tags.join(", "))}" here.</p><details><summary>Debug</summary><pre>${esc(s.debug || "no data")}</pre></details>`;
+    else body = `<div class="grid">${s.items.map(i => `
+      <a class="card" href="${esc(i.url)}" target="_blank" rel="noopener">
+        ${i.img ? `<img src="${esc(i.img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : ""}
+        <div class="t"><b>${esc(i.title)}</b><span>${esc(i.artist)}</span><em>${esc(i.type)}${i.genre ? " · " + esc(i.genre) : ""}</em></div>
+      </a>`).join("")}</div>
+      ${s.more ? `<div class="more"><button data-more="${c.id}">Load more ${esc(c.n)}</button></div>` : ""}`;
+    return `<section class="country"><header><h2>${esc(c.n)}</h2><span class="count">${s.items.length ? s.items.length + " shown" : ""}</span>
+      <a href="${search}" target="_blank" rel="noopener">Search on Bandcamp</a></header>${body}</section>`;
+  }).join("");
+}
+$("#results").addEventListener("click", async e => {
+  const m = e.target.closest("[data-more],[data-retry]"); if (!m) return;
+  const id = +(m.dataset.more || m.dataset.retry);
+  const c = COUNTRIES.find(x => x.id === id);
+  m.disabled = true; state[id].items.length ? 0 : state[id].loading = true;
+  await load(c, !!m.dataset.more);
+  render(COUNTRIES.filter(x => state[x.id]));
+});
+</script>
+</body>
+</html>
